@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: '选择构建平台'
+        description: 选择构建平台
         required: true
-        default: 'all'
+        default: all
         type: choice
         options:
           - all
@@ -14,117 +14,74 @@ on:
           - linux
           - mac
 
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
-  build-windows:
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'windows')
-    runs-on: windows-latest
+  package-windows:
+    name: build-windows(${{ matrix.arch }})
+    if: inputs.platform == 'all' || inputs.platform == 'windows'
+    permissions:
+      contents: read
     strategy:
+      fail-fast: false
       matrix:
         arch: [x64, arm64]
-        include:
-          - arch: x64
-            platform: win-x64
-          - arch: arm64
-            platform: win-arm64
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install dependencies
-        run: npm install
-        env:
-          npm_config_platform: win32
-          npm_config_arch: ${{ matrix.arch }}
-      - name: Install Node Runtime
-        run: npm run installRuntime:win:${{ matrix.arch }}
-      - name: Install Sharp
-        run: npm install sharp  --build-from-source
-      - name: Build Windows
-        run: npm run build:win:${{ matrix.arch }}
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: deepchat-${{ matrix.platform }}
-          path: |
-            dist/*
-            !dist/win-unpacked
+    uses: ./.github/workflows/_package-windows.yml
+    with:
+      source-sha: ${{ github.sha }}
+      arch: ${{ matrix.arch }}
+      artifact-purpose: distribution
+      enforce-installer-size: false
+    secrets:
+      DC_GITHUB_CLIENT_ID: ${{ secrets.DC_GITHUB_CLIENT_ID }}
+      DC_GITHUB_CLIENT_SECRET: ${{ secrets.DC_GITHUB_CLIENT_SECRET }}
+      DC_GITHUB_REDIRECT_URI: ${{ secrets.DC_GITHUB_REDIRECT_URI }}
 
-  build-linux:
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'linux')
-    runs-on: ubuntu-22.04
+  package-linux:
+    name: build-linux(${{ matrix.arch }})
+    if: inputs.platform == 'all' || inputs.platform == 'linux'
+    permissions:
+      contents: read
     strategy:
-      matrix:
-        arch: [x64]
-        include:
-          - arch: x64
-            platform: linux-x64
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install dependencies
-        run: npm install
-        env:
-          npm_config_platform: linux
-          npm_config_arch: ${{ matrix.arch }}
-      - name: Install Node Runtime
-        run: npm run installRuntime:linux:${{ matrix.arch }}
-      - name: Install Sharp
-        run: npm install --cpu=wasm32 sharp
-      - name: Build Linux
-        run: npm run build:linux:${{ matrix.arch }}
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: deepchat-${{ matrix.platform }}
-          path: |
-            dist/*
-            !dist/linux-unpacked
-
-  build-mac:
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'mac')
-    runs-on: macos-latest
-    strategy:
+      fail-fast: false
       matrix:
         arch: [x64, arm64]
-        include:
-          - arch: x64
-            platform: mac-x64
-          - arch: arm64
-            platform: mac-arm64
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install dependencies
-        run: npm install
-        env:
-          npm_config_platform: darwin
-          npm_config_arch: ${{ matrix.arch }}
-      - name: Install Node Runtime
-        run: npm run installRuntime:mac:${{ matrix.arch }}
-      - name: Install Sharp
-        run: npm i --cpu=${{ matrix.arch }} --os=darwin sharp
-      - name: Build Mac
-        run: npm run build:mac:${{ matrix.arch }}
-        env:
-          CSC_LINK: ${{ secrets.DEEPCHAT_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.DEEPCHAT_CSC_KEY_PASS }}
-          DEEPCHAT_APPLE_NOTARY_USERNAME: ${{ secrets.DEEPCHAT_APPLE_NOTARY_USERNAME }}
-          DEEPCHAT_APPLE_NOTARY_TEAM_ID: ${{ secrets.DEEPCHAT_APPLE_NOTARY_TEAM_ID }}
-          DEEPCHAT_APPLE_NOTARY_PASSWORD: ${{ secrets.DEEPCHAT_APPLE_NOTARY_PASSWORD }}
-          build_for_release: '2'
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: deepchat-${{ matrix.platform }}
-          path: |
-            dist/*
-            !dist/mac/*
-            !dist/mac-arm64/*
+    uses: ./.github/workflows/_package-linux.yml
+    with:
+      source-sha: ${{ github.sha }}
+      arch: ${{ matrix.arch }}
+      artifact-purpose: distribution
+      enforce-installer-size: false
+    secrets:
+      DC_GITHUB_CLIENT_ID: ${{ secrets.DC_GITHUB_CLIENT_ID }}
+      DC_GITHUB_CLIENT_SECRET: ${{ secrets.DC_GITHUB_CLIENT_SECRET }}
+      DC_GITHUB_REDIRECT_URI: ${{ secrets.DC_GITHUB_REDIRECT_URI }}
+
+  package-macos:
+    name: build-macos(${{ matrix.arch }})
+    if: inputs.platform == 'all' || inputs.platform == 'mac'
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    uses: ./.github/workflows/_package-macos.yml
+    with:
+      source-sha: ${{ github.sha }}
+      arch: ${{ matrix.arch }}
+      artifact-purpose: distribution
+      enforce-installer-size: false
+    secrets:
+      DC_GITHUB_CLIENT_ID: ${{ secrets.DC_GITHUB_CLIENT_ID }}
+      DC_GITHUB_CLIENT_SECRET: ${{ secrets.DC_GITHUB_CLIENT_SECRET }}
+      DC_GITHUB_REDIRECT_URI: ${{ secrets.DC_GITHUB_REDIRECT_URI }}
+      DEEPCHAT_CSC_LINK: ${{ secrets.DEEPCHAT_CSC_LINK }}
+      DEEPCHAT_CSC_KEY_PASS: ${{ secrets.DEEPCHAT_CSC_KEY_PASS }}
+      DEEPCHAT_APPLE_NOTARY_USERNAME: ${{ secrets.DEEPCHAT_APPLE_NOTARY_USERNAME }}
+      DEEPCHAT_APPLE_NOTARY_TEAM_ID: ${{ secrets.DEEPCHAT_APPLE_NOTARY_TEAM_ID }}
+      DEEPCHAT_APPLE_NOTARY_PASSWORD: ${{ secrets.DEEPCHAT_APPLE_NOTARY_PASSWORD }}

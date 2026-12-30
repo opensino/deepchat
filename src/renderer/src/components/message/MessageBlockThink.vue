@@ -1,87 +1,108 @@
-<!-- eslint-disable vue/no-v-html -->
 <template>
-  <div
-    class="text-xs text-muted-foreground bg-muted rounded-lg border flex flex-col gap-2 px-2 py-2"
-  >
-    <div class="flex flex-row gap-2 items-center cursor-pointer" @click="collapse = !collapse">
-      <Button variant="ghost" size="icon" class="w-4 h-4 text-muted-foreground">
-        <Icon icon="lucide:chevrons-up-down" class="w-4 h-4" />
-      </Button>
-      <span class="flex-grow"
-        >{{
-          block.status === 'loading'
-            ? t('chat.features.deepThinkingProgress')
-            : t('chat.features.deepThinking')
-        }}
-        <span>{{
-          reasoningDuration > 0 ? t('chat.features.thinkingDuration', [reasoningDuration]) : ''
-        }}</span>
-      </span>
-    </div>
-    <div v-show="!collapse" ref="messageBlock" class="w-full relative">
-      <div
-        class="prose prose-sm dark:prose-invert w-full max-w-full leading-7 break-all"
-        v-html="renderedContent"
-      ></div>
-    </div>
-
-    <Icon
-      v-if="block.status === 'loading'"
-      icon="lucide:loader-circle"
-      class="w-4 h-4 text-muted-foreground animate-spin"
-    />
-  </div>
+  <ThinkContent
+    :label="headerText"
+    :expanded="!collapse"
+    :thinking="isThinking"
+    :content="block.content"
+    @toggle="toggleExpanded"
+  />
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Icon } from '@iconify/vue'
-import { Button } from '@/components/ui/button'
+import { ThinkContent } from '@/components/think-content'
 import { computed, onMounted, ref, watch } from 'vue'
-import { usePresenter } from '@/composables/usePresenter'
-import MarkdownIt from 'markdown-it'
-import { AssistantMessageBlock } from '@shared/chat'
+import { createConfigClient } from '@api/ConfigClient'
+import type { DisplayAssistantMessageBlock } from '@/features/chat-page/model/displayMessage'
+const props = withDefaults(
+  defineProps<{
+    block: DisplayAssistantMessageBlock
+    initiallyExpanded?: boolean
+    usage: {
+      reasoning_start_time: number
+      reasoning_end_time: number
+    }
+  }>(),
+  { initiallyExpanded: undefined }
+)
 
+const emit = defineEmits<{
+  (e: 'toggle-collapse', isCollapsed: boolean): void
+  (e: 'manual-toggle', expanded: boolean): void
+}>()
 const { t } = useI18n()
 
-const configPresenter = usePresenter('configPresenter')
+const configClient = createConfigClient()
 
-const messageBlock = ref<HTMLDivElement | null>(null)
+const collapse = ref(props.initiallyExpanded !== true)
+let hasManualToggle = props.initiallyExpanded !== undefined
 
-const collapse = ref(false)
-const reasoningDuration = computed(() => {
-  return Math.floor((props.usage.reasoning_end_time - props.usage.reasoning_start_time) / 1000)
+const toggleExpanded = () => {
+  hasManualToggle = true
+  collapse.value = !collapse.value
+  void configClient.setSetting('think_collapse', collapse.value)
+  emit('manual-toggle', !collapse.value)
+}
+
+const isThinking = computed(() => props.block.status === 'loading')
+const now = ref(Date.now())
+const displayedSeconds = computed(() => {
+  const time = props.block.reasoning_time
+  const range =
+    time && typeof time === 'object' && Number.isFinite(time.start) && Number.isFinite(time.end)
+      ? time
+      : undefined
+  const start = range?.start ?? props.block.timestamp
+  const duration = range
+    ? range.end - range.start
+    : props.usage.reasoning_end_time - props.usage.reasoning_start_time
+  const elapsed = isThinking.value ? Math.max(duration, now.value - start) : duration
+  return Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed / 1000)) : 0
 })
 
-const md = new MarkdownIt({
-  html: true,
-  linkify: true,
-  typographer: true,
-  breaks: true
+watch(
+  isThinking,
+  (thinking, _, onCleanup) => {
+    if (!thinking) return
+    now.value = Date.now()
+    const timer = setInterval(() => (now.value = Date.now()), 1000)
+    onCleanup(() => clearInterval(timer))
+  },
+  { immediate: true }
+)
+
+const isModeChange = computed(() => {
+  return props.block.extra?.mode_change !== undefined
 })
 
-const renderedContent = computed(() => {
-  const content = props.block.content || ''
+const modeChangeId = computed(() => {
+  return props.block.extra?.mode_change as string
+})
 
-  return md.render(content)
+const headerText = computed(() => {
+  if (isModeChange.value) {
+    return t('chat.features.modeChanged', { mode: modeChangeId.value })
+  }
+  const seconds = displayedSeconds.value
+  if (isThinking.value) {
+    return seconds === 0
+      ? t('chat.messages.thinking')
+      : t('chat.features.thoughtForSecondsLoading', { seconds })
+  }
+  return seconds === 0
+    ? t('chat.features.thoughtForLessThanOneSecond')
+    : t('chat.features.thoughtForSeconds', { seconds })
 })
 
 watch(
   () => collapse.value,
-  () => {
-    configPresenter.setSetting('think_collapse', collapse.value)
+  (newValue) => {
+    emit('toggle-collapse', !newValue)
   }
 )
 
 onMounted(async () => {
-  collapse.value = Boolean(await configPresenter.getSetting('think_collapse'))
+  const savedCollapse = Boolean(await configClient.getSetting('think_collapse'))
+  if (!hasManualToggle) collapse.value = savedCollapse
 })
-
-const props = defineProps<{
-  block: AssistantMessageBlock
-  usage: {
-    reasoning_start_time: number
-    reasoning_end_time: number
-  }
-}>()
 </script>

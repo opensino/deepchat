@@ -1,13 +1,29 @@
 <script setup lang="ts">
+import { computed, watch, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
-import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
-import { Icon } from '@iconify/vue'
-import { Textarea } from '@/components/ui/textarea'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
-// Define props to receive config from parent
+import { Label } from '@shadcn/components/ui/label'
+import { Icon } from '@iconify/vue'
+import { Textarea } from '@shadcn/components/ui/textarea'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@shadcn/components/ui/tooltip'
+import ConfigSliderField from './ChatConfig/ConfigSliderField.vue'
+import ConfigInputField from './ChatConfig/ConfigInputField.vue'
+import ConfigSelectField from './ChatConfig/ConfigSelectField.vue'
+import GenerationParameterLoadingSkeleton from './GenerationParameterLoadingSkeleton.vue'
+
+import { useModelCapabilities } from '@/composables/useModelCapabilities'
+import { useThinkingBudget } from '@/composables/useThinkingBudget'
+import { useModelTypeDetection } from '@/composables/useModelTypeDetection'
+import { useChatConfigFields } from '@/composables/useChatConfigFields'
+import type { ReasoningEffort, Verbosity } from '@shared/types/model-db'
+
+import { useLanguageStore } from '@/stores/language'
+
 const props = defineProps<{
   contextLengthLimit?: number
   maxTokensLimit?: number
@@ -15,41 +31,46 @@ const props = defineProps<{
   contextLength: number
   maxTokens: number
   artifacts: number
+  thinkingBudget?: number
+  modelId?: string
+  providerId?: string
+  reasoningEffort?: ReasoningEffort
+  verbosity?: Verbosity
+  modelType?: 'chat' | 'imageGeneration' | 'videoGeneration' | 'tts' | 'embedding' | 'rerank'
 }>()
 
 const systemPrompt = defineModel<string>('systemPrompt')
 
-// Define emits to send updates to parent
 const emit = defineEmits<{
   'update:temperature': [value: number]
   'update:contextLength': [value: number]
   'update:maxTokens': [value: number]
-  // 'update:artifacts': [value: 0 | 1]
+  'update:thinkingBudget': [value: number | undefined]
+  'update:reasoningEffort': [value: ReasoningEffort]
+  'update:verbosity': [value: Verbosity]
 }>()
 
 const { t } = useI18n()
+const langStore = useLanguageStore()
 
-// Create computed properties for slider values (which expect arrays)
-const temperatureValue = computed({
-  get: () => [props.temperature],
-  set: (value) => emit('update:temperature', value[0])
+const modelTypeDetection = useModelTypeDetection({
+  modelId: toRef(props, 'modelId'),
+  providerId: toRef(props, 'providerId'),
+  modelType: toRef(props, 'modelType')
 })
 
-const contextLengthValue = computed({
-  get: () => [props.contextLength],
-  set: (value) => emit('update:contextLength', value[0])
+const capabilities = useModelCapabilities({
+  providerId: toRef(props, 'providerId'),
+  modelId: toRef(props, 'modelId')
 })
+const temperatureControl = capabilities.temperatureControl
 
-const maxTokensValue = computed({
-  get: () => [props.maxTokens],
-  set: (value) => emit('update:maxTokens', value[0])
+const thinkingBudget = useThinkingBudget({
+  thinkingBudget: toRef(props, 'thinkingBudget'),
+  budgetRange: capabilities.budgetRange,
+  modelReasoning: modelTypeDetection.modelReasoning,
+  supportsReasoning: capabilities.supportsReasoning
 })
-
-// Computed property for artifacts toggle
-// const artifactsEnabled = computed({
-//   get: () => props.artifacts === 1,
-//   set: (value) => emit('update:artifacts', value ? 1 : 0)
-// })
 
 const formatSize = (size: number): string => {
   if (size >= 1024 * 1024) {
@@ -59,19 +80,69 @@ const formatSize = (size: number): string => {
   }
   return `${size}`
 }
+
+const { sliderFields, inputFields, selectFields } = useChatConfigFields({
+  temperature: toRef(props, 'temperature'),
+  contextLength: toRef(props, 'contextLength'),
+  maxTokens: toRef(props, 'maxTokens'),
+  contextLengthLimit: toRef(props, 'contextLengthLimit'),
+  maxTokensLimit: toRef(props, 'maxTokensLimit'),
+  thinkingBudget: toRef(props, 'thinkingBudget'),
+  reasoningEffort: toRef(props, 'reasoningEffort'),
+  verbosity: toRef(props, 'verbosity'),
+  providerId: toRef(props, 'providerId'),
+
+  temperatureControl: capabilities.temperatureControl,
+  showThinkingBudget: thinkingBudget.showThinkingBudget,
+  thinkingBudgetError: thinkingBudget.validationError,
+  budgetRange: capabilities.budgetRange,
+
+  formatSize,
+
+  emit
+})
+
+watch(
+  () => props.modelType,
+  (newType) => {
+    if ((newType === 'imageGeneration' || newType === 'videoGeneration') && systemPrompt.value) {
+      systemPrompt.value = ''
+    }
+  }
+)
+
+const modelTypeIcon = computed(() => {
+  const icons = {
+    chat: 'lucide:message-circle',
+    imageGeneration: 'lucide:image',
+    videoGeneration: 'lucide:clapperboard',
+    tts: 'lucide:volume-2',
+    embedding: 'lucide:layers',
+    rerank: 'lucide:arrow-up-down'
+  }
+  return icons[props.modelType || 'chat']
+})
 </script>
 
 <template>
-  <div class="pt-2 pb-6 px-2">
-    <h2 class="text-xs text-secondary-foreground px-2">{{ t('settings.model.title') }}</h2>
+  <div class="pt-2 pb-6 px-2" :dir="langStore.dir">
+    <div class="flex items-center gap-2 px-2 mb-2">
+      <h2 class="text-xs text-muted-foreground">{{ t('settings.model.title') }}</h2>
+      <Icon :icon="modelTypeIcon" class="w-3 h-3 text-muted-foreground" />
+    </div>
 
     <div class="space-y-6">
-      <!-- System Prompt -->
-      <div class="space-y-2 px-2">
+      <div
+        v-if="
+          !modelTypeDetection.isImageGenerationModel.value &&
+          !modelTypeDetection.isVideoGenerationModel.value
+        "
+        class="space-y-2 px-2"
+      >
         <div class="flex items-center space-x-2 py-1.5">
           <Icon icon="lucide:terminal" class="w-4 h-4 text-muted-foreground" />
           <Label class="text-xs font-medium">{{ t('settings.model.systemPrompt.label') }}</Label>
-          <TooltipProvider>
+          <TooltipProvider :ignoreNonKeyboardFocus="true" :delayDuration="200">
             <Tooltip>
               <TooltipTrigger>
                 <Icon icon="lucide:help-circle" class="w-4 h-4 text-muted-foreground" />
@@ -88,102 +159,56 @@ const formatSize = (size: number): string => {
         />
       </div>
 
-      <!-- Temperature -->
-      <div class="space-y-4 px-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <Icon icon="lucide:thermometer" class="w-4 h-4 text-muted-foreground" />
-            <Label class="text-xs font-medium">{{ t('settings.model.temperature.label') }}</Label>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Icon icon="lucide:help-circle" class="w-4 h-4 text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{{ t('settings.model.temperature.description') }}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <span class="text-xs text-muted-foreground">{{ temperatureValue[0] }}</span>
-        </div>
-        <Slider v-model="temperatureValue" :min="0.1" :max="1.5" :step="0.1" />
-      </div>
+      <GenerationParameterLoadingSkeleton
+        v-if="temperatureControl.mode === 'loading'"
+        class="mx-2"
+      />
 
-      <!-- Context Length -->
-      <div class="space-y-4 px-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <Icon icon="lucide:pencil-ruler" class="w-4 h-4 text-muted-foreground" />
-            <Label class="text-xs font-medium">{{ t('settings.model.contextLength.label') }}</Label>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Icon icon="lucide:help-circle" class="w-4 h-4 text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{{ t('settings.model.contextLength.description') }}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <span class="text-xs text-muted-foreground">{{ formatSize(contextLengthValue[0]) }}</span>
-        </div>
-        <Slider
-          v-model="contextLengthValue"
-          :min="2048"
-          :max="contextLengthLimit ?? 16384"
-          :step="1024"
-        />
-      </div>
+      <ConfigSliderField
+        v-for="field in sliderFields"
+        :key="field.key"
+        :model-value="field.getValue()"
+        :icon="field.icon"
+        :label="field.label"
+        :description="field.description || ''"
+        :min="field.min"
+        :max="field.max"
+        :step="field.step"
+        :disabled="field.disabled"
+        :hint="field.hint"
+        :formatter="field.formatter"
+        @update:model-value="field.setValue"
+      />
 
-      <!-- Response Length -->
-      <div class="space-y-4 px-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <Icon icon="lucide:message-circle-reply" class="w-4 h-4 text-muted-foreground" />
-            <Label class="text-xs font-medium">{{
-              t('settings.model.responseLength.label')
-            }}</Label>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Icon icon="lucide:help-circle" class="w-4 h-4 text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{{ t('settings.model.responseLength.description') }}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <span class="text-xs text-muted-foreground">{{ formatSize(maxTokensValue[0]) }}</span>
-        </div>
-        <Slider
-          v-model="maxTokensValue"
-          :min="1024"
-          :max="!maxTokensLimit || maxTokensLimit < 8192 ? 8192 : maxTokensLimit"
-          :step="128"
-        />
-      </div>
-      <!-- Artifacts Toggle -->
-      <!-- <div class="space-y-2 px-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-2">
-            <Label for="artifacts-mode">Artifacts</Label>
-            <Switch id="artifacts-mode" v-model:checked="artifactsEnabled" />
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Icon icon="lucide:help-circle" class="w-4 h-4 text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{{ t('settings.model.artifacts.description') }}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        </div>
-      </div> -->
+      <ConfigInputField
+        v-for="field in inputFields"
+        :key="field.key"
+        :model-value="field.getValue()"
+        :icon="field.icon"
+        :label="field.label"
+        :description="field.description"
+        :type="field.inputType"
+        :min="field.min"
+        :max="field.max"
+        :step="field.step"
+        :placeholder="field.placeholder"
+        :error="field.error?.()"
+        :hint="field.hint?.()"
+        @update:model-value="field.setValue"
+      />
+
+      <ConfigSelectField
+        v-for="field in selectFields"
+        :key="field.key"
+        :model-value="field.getValue()"
+        :icon="field.icon"
+        :label="field.label"
+        :description="field.description"
+        :options="typeof field.options === 'function' ? field.options() : field.options"
+        :placeholder="field.placeholder"
+        :hint="field.hint"
+        @update:model-value="field.setValue"
+      />
     </div>
   </div>
 </template>

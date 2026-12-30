@@ -1,128 +1,76 @@
 # DeepChat 贡献指南
 
-我们非常欢迎您的贡献！我们希望让参与 DeepChat 项目变得简单透明。您可以通过以下方式参与：
-
-- 报告 Bug
-- 讨论当前代码状态
-- 提交修复
-- 提出新功能
-- 成为项目维护者
+欢迎提交 Bug、修复、功能建议或参与维护。
 
 ## 开发流程
 
-我们使用 GitHub 来托管代码、跟踪问题和功能请求，以及接受 Pull Request。
+我们使用 GitHub 管理 Issue 和 Pull Request。
 
-### 项目组内部贡献者
+- 小型修复可在完成基本功能和启动检查后直接基于 `dev` 开发。
+- 大型功能和重构应使用短生命周期功能分支，评审后合入 `dev`。
+- 外部贡献者应先 Fork 仓库，再向 `dev` 提交 Pull Request。
+- 发布分支和 `main` 遵循[发版渠道规则](./docs/rules/release-channels.md)。
 
-#### Bug 修复和小型功能改进
+## 本地开发环境
 
-- 直接在 `dev` 分支上进行开发
-- 提交到 `dev` 分支的代码必须确保：
-  - 功能基本正常
-  - 无编译错误
-  - 至少能够 `npm run dev` 正常启动
-
-#### 大型功能新增或重构
-
-- 创建新的功能分支，命名格式为 `feature/featurename`
-- 开发完成后将功能分支合并到 `dev` 分支
-
-### 外部贡献者
-
-1. Fork 本仓库到您的个人账号
-2. 从 `dev` 分支创建您的开发分支
-3. 在您的 Fork 仓库中进行开发
-4. 完成后向原仓库的 `dev` 分支提交 Pull Request
-5. 在 PR 描述中说明修复的 Issue（如适用）
-
-## 本地开发环境设置
-
-1. 克隆仓库：
+1. 安装 `package.json` 允许范围内的 Node.js 和 pnpm；`mise.toml` 固定了已验证版本。
+2. 安装 Electron 和原生依赖所需的操作系统构建工具。
+3. 安装依赖和随包运行时：
 
    ```bash
-   git clone https://github.com/yourusername/deepchat.git
-   cd deepchat
+   pnpm install
+   pnpm run installRuntime
    ```
 
-2. 安装必要的开发工具:
-
-   - 安装 [Node.js](https://nodejs.org/) (推荐使用最新的 LTS 版本)
-
-3. 根据您的操作系统进行额外设置:
-
-   **Windows:**
-
-   - 安装 Windows Build Tools:
-     图形化安装:
-     - 安装 [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/)
-     - 在安装时选择"使用 C++ 的桌面开发"工作负载
-     - 确保选中"Windows 10/11 SDK"和"MSVC v143 生成工具"组件（推荐使用最新版本 Vistual Studio 2022)
-   - 安装 Git for Windows
-
-   **macOS:**
-
-   - 安装 Xcode Command Line Tools:
-     ```bash
-     xcode-select --install
-     ```
-   - 推荐使用 Homebrew 包管理器:
-     ```bash
-     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-     ```
-
-   **Linux:**
-
-   - 安装必要的构建依赖:
-     ```bash
-     # Ubuntu/Debian
-     sudo apt-get install build-essential git
-     # Fedora
-     sudo dnf groupinstall "Development Tools"
-     sudo dnf install git
-     ```
-
-4. 安装项目依赖：
+4. 启动开发应用：
 
    ```bash
-   yarn install
+   pnpm run dev
    ```
 
-5. 启动开发服务器：
+原生或运行时源码变更可能需要执行仓库准备步骤，并具备本地 Rust/C++ 工具链。正式安装包包含所需运行时，用户无需安装 Rust。
+
+## 贡献实践
+
+- 保持改动聚焦，在 PR 中说明用户可见或维护层面的结果。
+- 原生能力必须留在隔离的 preload 边界后，不得暴露凭证或私有用户数据。
+- 用户可见的渲染层文案必须经过现有 i18n 流程。
+- 不要提交构建产物、凭证、令牌或私有用户数据。
+
+### 供应商预设
+
+新增预设应复用随应用发布的驱动。模型发现、凭证检查和默认地址归 `src/main/provider/` 管理。请在 PR 中写明测试模型 ID 和原生请求的验证结果。
+
+如果驱动缺少必要能力，先单独提交并合入相应的基础设施 PR。PR Check 会拒绝同时新增预设并修改 Dim 桥接层、原生宿主、SDK 补丁、源码准备脚本或运行时锁文件的 PR。推理请求必须经过原生链路。
+
+## 代码风格与验证
+
+- 使用 TypeScript、Vue 3 Composition API 和仓库已有的 UI 原语。
+- Oxfmt 强制单引号、无分号和 100 列宽。
+- 使用 Conventional Commits，主题不超过 50 个字符；不要添加 AI 共同作者。
+- 提交评审前运行：
+
    ```bash
-   yarn dev
+   pnpm run format
+   pnpm run i18n
+   pnpm run lint
+   pnpm run typecheck
    ```
 
-## 项目结构
-
-- `/src` - 主要源代码
-- `/scripts` - 构建和开发脚本
-- `/resources` - 应用资源
-- `/build` - 构建配置
-- `/out` - 构建输出
-
-## 代码风格
-
-- 使用 ESLint 进行 JavaScript/TypeScript 代码检查
-- 使用 Prettier 进行代码格式化
-- 使用 EditorConfig 维护一致的编码风格
-
-请确保您的代码符合我们的代码风格指南，可以运行以下命令：
-
-```bash
-yarn lint
-yarn format
-```
+- 运行最小相关的 main、renderer 或端到端测试，并说明未运行的检查。
 
 ## Pull Request 流程
 
-1. 如果涉及接口变更，请更新 README.md
-2. 如有需要，请更新 `/docs` 目录中的文档
-3. 获得至少一位维护者的批准后，PR 将被合并
+1. 保持 PR 聚焦，说明受影响的行为或契约。
+2. UI 变更请附截图或 GIF。
+3. 常规工作以 `dev` 为目标分支，合并前取得维护者批准。
+4. 只有已批准且提交已存在于 `dev` 的发布分支才能以 `main` 为目标。
+5. 按需关联 Issue；不得包含密钥或私有数据。
 
-## 有问题？
+## 问题反馈
 
-如果您有任何关于贡献的问题，请使用 "question" 标签创建一个 issue。
+贡献相关问题请使用 `question` 标签创建 Issue。
 
 ## 许可证
 
-通过贡献代码，您同意您的贡献将遵循本项目的开源许可证。
+贡献内容遵循项目许可证。

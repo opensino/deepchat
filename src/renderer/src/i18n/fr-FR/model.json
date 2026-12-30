@@ -18,7 +18,34 @@
   "actions": {
     "add": "Ajouter un modèle",
     "enableAll": "Tout activer",
-    "disableAll": "Tout désactiver"
+    "disableAll": "Tout désactiver",
+    "enableFiltered": "Activer les résultats ({count})",
+    "disableFiltered": "Désactiver les résultats ({count})"
+  },
+  "sort": {
+    "status": "Par statut",
+    "name": "Par nom"
+  },
+  "filter": {
+    "label": "Filtrer",
+    "clearAll": "Effacer les filtres",
+    "visibleCount": "Affichage de {visible} / {total}",
+    "capabilities": "Capacités",
+    "types": "Types",
+    "capabilityOptions": {
+      "vision": "Vision",
+      "functionCall": "Appel de fonction",
+      "reasoning": "Raisonnement",
+      "search": "Recherche Web"
+    },
+    "typeOptions": {
+      "chat": "Discussion",
+      "embedding": "Incorporation",
+      "rerank": "Reclassement",
+      "imageGeneration": "Génération d'image",
+      "judgment": "Jugement",
+      "videoGeneration": "Génération vidéo"
+    }
   },
   "tags": {
     "reasoning": "Raisonnement",

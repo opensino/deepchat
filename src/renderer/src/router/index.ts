@@ -5,105 +5,98 @@ const router = createRouter({
   routes: [
     {
       path: '/',
+      redirect: '/chat'
+    },
+    {
+      path: '/chat',
       name: 'chat',
-      component: () => import('@/views/ChatTabView.vue'),
+      component: () => import('@/apps/chat-main/ChatTabView.vue'),
       meta: {
         titleKey: 'routes.chat',
         icon: 'lucide:message-square'
       }
     },
     {
-      path: '/welcome',
-      name: 'welcome',
-      component: () => import('@/views/WelcomeView.vue'),
+      path: '/plugins',
+      component: () => import('@/pages/plugins/PluginsHubPage.vue'),
       meta: {
-        titleKey: 'routes.welcome',
-        icon: 'lucide:message-square'
-      }
-    },
-    {
-      path: '/settings',
-      name: 'settings',
-      component: () => import('@/views/SettingsTabView.vue'),
-      meta: {
-        titleKey: 'routes.settings',
-        icon: 'lucide:settings'
+        titleKey: 'routes.plugins',
+        icon: 'lucide:puzzle'
       },
-      redirect: { name: 'settings-common' },
       children: [
         {
-          path: 'common',
-          name: 'settings-common',
-          component: () => import('@/components/settings/CommonSettings.vue'),
+          path: '',
+          name: 'plugins',
+          component: () => import('@/pages/plugins/PluginsCatalogPage.vue'),
           meta: {
-            titleKey: 'routes.settings-common',
-            icon: 'lucide:bolt'
+            titleKey: 'routes.plugins',
+            icon: 'lucide:puzzle'
           }
         },
         {
-          path: 'display',
-          name: 'settings-display',
-          component: () => import('@/components/settings/DisplaySettings.vue'),
+          path: 'skills',
+          name: 'plugins-skills',
+          component: () => import('@/pages/plugins/SkillsPluginsPage.vue'),
           meta: {
-            titleKey: 'routes.settings-display',
-            icon: 'lucide:monitor'
-          }
-        },
-        {
-          path: 'provider/:providerId?',
-          name: 'settings-provider',
-          component: () => import('@/components/settings/ModelProviderSettings.vue'),
-          meta: {
-            titleKey: 'routes.settings-provider',
-            icon: 'lucide:cloud-cog'
+            titleKey: 'routes.plugins-skills',
+            icon: 'lucide:wand-sparkles'
           }
         },
         {
           path: 'mcp',
-          name: 'settings-mcp',
-          component: () => import('@/components/settings/McpSettings.vue'),
+          name: 'plugins-mcp',
+          component: () => import('@/pages/plugins/McpPluginsPage.vue'),
           meta: {
             titleKey: 'routes.settings-mcp',
             icon: 'lucide:server'
           }
         },
         {
-          path: 'knowledge-base',
-          name: 'settings-knowledge-base',
-          component: () => import('@/components/settings/KnowledgeBaseSettings.vue'),
+          path: 'builtin/ocr',
+          name: 'plugins-builtin-ocr',
+          component: () => import('@/pages/plugins/OcrPluginsPage.vue'),
           meta: {
-            titleKey: 'routes.settings-knowledge-base',
-            icon: 'lucide:book-marked'
+            titleKey: 'routes.settings-ocr',
+            icon: 'lucide:scan-text'
           }
         },
         {
-          path: 'database',
-          name: 'settings-database',
-          component: () => import('@/components/settings/DataSettings.vue'),
-          meta: {
-            titleKey: 'routes.settings-database',
-            icon: 'lucide:database'
-          }
+          path: 'remote',
+          redirect: { name: 'plugins' }
         },
         {
-          path: 'shortcut',
-          name: 'settings-shortcut',
-          component: () => import('@/components/settings/ShortcutSettings.vue'),
-          meta: {
-            titleKey: 'routes.settings-shortcut',
-            icon: 'lucide:keyboard'
-          }
+          path: 'remote/:channel',
+          redirect: (to) => ({
+            name: 'plugins-detail',
+            params: { pluginId: `remote:${String(to.params.channel)}` }
+          })
         },
         {
-          path: 'about',
-          name: 'settings-about',
-          component: () => import('@/components/settings/AboutUsSettings.vue'),
+          path: 'official/:pluginId',
+          redirect: (to) => ({
+            name: 'plugins-detail',
+            params: { pluginId: String(to.params.pluginId) }
+          })
+        },
+        {
+          path: ':pluginId',
+          name: 'plugins-detail',
+          component: () => import('@/pages/plugins/OfficialPluginDetailPage.vue'),
           meta: {
-            titleKey: 'routes.settings-about',
-            icon: 'lucide:info'
+            titleKey: 'routes.plugins',
+            icon: 'lucide:puzzle'
           }
         }
       ]
+    },
+    {
+      path: '/welcome',
+      name: 'welcome',
+      component: () => import('@/pages/WelcomePage.vue'),
+      meta: {
+        titleKey: 'routes.welcome',
+        icon: 'lucide:message-square'
+      }
     }
   ]
 })

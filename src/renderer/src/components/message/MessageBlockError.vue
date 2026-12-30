@@ -1,15 +1,68 @@
 <template>
   <div
-    class="text-xs bg-red-100 text-red-700 rounded-lg border border-red-400 flex flex-col gap-2 px-2 py-2"
+    class="text-muted-foreground text-sm flex flex-row gap-2 items-center py-2"
+    v-if="block.status === 'cancel'"
   >
-    <div class="flex flex-row gap-2 items-center cursor-pointer">
-      <Icon icon="lucide:info" class="w-4 h-4 text-red-700" />
-      <span class="flex-grow">{{ t('common.error.requestFailed') }}</span>
+    <Icon icon="lucide:refresh-cw-off"></Icon>
+    <span>{{ t(block.content || '') }}</span>
+  </div>
+  <div v-else class="cursor-default select-none">
+    <button
+      type="button"
+      class="flex flex-row items-center gap-1 rounded-sm text-xs text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      :aria-expanded="isExpanded"
+      :aria-controls="detailsId"
+      @click="isExpanded = !isExpanded"
+    >
+      {{ t('common.error.requestFailed') }}
+      <Icon
+        class="h-3.5 w-3.5 transition-transform duration-[var(--dc-motion-fast)] ease-[var(--dc-ease-out-soft)] motion-reduce:transition-none"
+        :class="isExpanded ? 'rotate-90' : 'rotate-0'"
+        icon="lucide:chevron-right"
+        aria-hidden="true"
+      />
+    </button>
+    <div
+      class="grid overflow-hidden transition-[grid-template-rows,opacity] duration-[var(--dc-motion-default)] ease-[var(--dc-ease-out-express)] motion-reduce:transition-none"
+      :class="isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+      :aria-hidden="!isExpanded"
+      :inert="isExpanded ? undefined : true"
+    >
+      <div class="min-h-0 overflow-hidden">
+        <div
+          :id="detailsId"
+          class="max-w-full break-all whitespace-pre-wrap text-xs leading-7 text-red-400"
+        >
+          {{ t(block.content || '') }}
+        </div>
+      </div>
     </div>
-    <div class="prose prose-sm max-w-full break-all whitespace-pre-wrap leading-7">
-      {{ t(block.content || '') }}
+    <div
+      v-if="chatgptRecovery"
+      data-testid="chatgpt-error-recovery"
+      class="mt-2 flex flex-col gap-2"
+    >
+      <div class="flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <img :src="chatgptMark" alt="" aria-hidden="true" class="size-4 dark:invert" />
+        <span>ChatGPT · {{ t(`chatgpt.recovery.${chatgptRecovery}.title`) }}</span>
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        {{ t(`chatgpt.recovery.${chatgptRecovery}.description`) }}
+      </p>
+      <div v-if="chatgptRecovery !== 'notEligible'" class="flex flex-wrap gap-2">
+        <DcButton v-if="chatgptRecovery === 'usageLimit'" size="sm" @click="chatgpt?.openUsage()">
+          {{ t('chatgpt.manageUsage') }}
+        </DcButton>
+        <DcButton
+          v-else
+          size="sm"
+          @click="chatgpt?.startLogin(chatgpt.status.value.state === 'plan-disabled')"
+        >
+          {{ t('chatgpt.reconnect') }}
+        </DcButton>
+      </div>
     </div>
-    <div v-if="errorExplanation" class="mt-2 text-red-400 font-medium">
+    <div v-else-if="errorExplanation" class="mt-2 text-red-400 font-medium">
       {{ t('common.error.causeOfError') }} {{ t(errorExplanation) }}
     </div>
   </div>
@@ -18,26 +71,55 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@iconify/vue'
-import { computed } from 'vue'
-import { AssistantMessageBlock } from '@shared/chat'
+import { computed, ref, useId } from 'vue'
+import type { DisplayAssistantMessageBlock } from '@/features/chat-page/model/displayMessage'
+import { DcButton } from '@dc-ui/components/button'
+import chatgptMark from '@/assets/chatgpt/chatgpt-mark-black.svg?url'
+import { useChatGPTAuth } from '@/composables/useChatGPTAuth'
 const { t } = useI18n()
 
 const props = defineProps<{
-  block: AssistantMessageBlock
+  block: DisplayAssistantMessageBlock
+  providerId?: string
 }>()
+
+const chatgpt = props.providerId === 'chatgpt' ? useChatGPTAuth() : null
+
+const chatgptRecovery = computed<'usageLimit' | 'notEligible' | 'reconnect' | null>(() => {
+  if (!chatgpt) return null
+  const content = props.block.content || ''
+  if (
+    content.includes('subscription_sharing_usage_limit_exceeded') ||
+    content.includes('chatgpt.com/settings/usage')
+  )
+    return 'usageLimit'
+  if (content.includes('subscription_sharing_user_not_eligible')) return 'notEligible'
+  const state = chatgpt.status.value.state
+  if (state === 'reauth-required' || state === 'signed-out' || state === 'plan-disabled')
+    return 'reconnect'
+  return null
+})
+
+const isExpanded = ref(false)
+const detailsId = `message-error-details-${useId()}`
 
 const errorExplanation = computed(() => {
   const content = props.block.content || ''
 
-  if (content.includes('400')) return 'common.error.error400'
-  if (content.includes('401')) return 'common.error.error401'
-  if (content.includes('403')) return 'common.error.error403'
-  if (content.includes('404')) return 'common.error.error404'
-  if (content.includes('429')) return 'common.error.error429'
-  if (content.includes('500')) return 'common.error.error500'
-  if (content.includes('502')) return 'common.error.error502'
-  if (content.includes('503')) return 'common.error.error503'
-  if (content.includes('504')) return 'common.error.error504'
+  // Native estimates use "N tokens". Singular "token" can start a reason like "401 Token expired".
+  const tokenCount = /\b\d+\s+(?:tokens\b|token\b(?![ \t]+\p{L}))/giu
+  const status =
+    content.match(/\bHTTP\s+(\d{3})\b/i)?.[1] ??
+    content.replace(tokenCount, '').match(/\b(400|401|403|404|429|500|502|503|504)\b/)?.[1]
+  if (status === '400') return 'common.error.error400'
+  if (status === '401') return 'common.error.error401'
+  if (status === '403') return 'common.error.error403'
+  if (status === '404') return 'common.error.error404'
+  if (status === '429') return 'common.error.error429'
+  if (status === '500') return 'common.error.error500'
+  if (status === '502') return 'common.error.error502'
+  if (status === '503') return 'common.error.error503'
+  if (status === '504') return 'common.error.error504'
 
   return ''
 })

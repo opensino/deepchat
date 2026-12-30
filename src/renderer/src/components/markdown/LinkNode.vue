@@ -1,51 +1,45 @@
 <template>
-  <a
-    class="link-node"
-    :href="node.href"
-    :title="node.title || ''"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    <NodeRenderer
-      :nodes="node.children"
-      :message-id="messageId"
-      :thread-id="threadId"
-      @copy="$emit('copy', $event)"
-    />
+  <a :href="href" :class="linkClass" :title="props.node.title ?? undefined" @click="handleClick">
+    <slot>{{ linkText }}</slot>
   </a>
 </template>
 
 <script setup lang="ts">
-import NodeRenderer from './NodeRenderer.vue'
+import { computed } from 'vue'
+import { classifyMarkdownLink, type MarkdownLinkContext } from './linkTypes'
+import { useMarkdownLinkNavigation } from './useMarkdownLinkNavigation'
 
-// 定义链接节点
-interface LinkNode {
-  type: 'link'
-  href: string
-  title: string | null
-  text: string
-  children: { type: string; raw: string }[]
-  raw: string
+interface Props {
+  node: {
+    href?: string
+    url?: string
+    text?: string
+    title?: string | null
+  }
+  linkContext?: MarkdownLinkContext
 }
 
-// 接收props
-defineProps<{
-  node: LinkNode
-  messageId?: string
-  threadId?: string
-}>()
+const props = defineProps<Props>()
 
-// 定义事件
-defineEmits(['copy'])
+const { navigateLink } = useMarkdownLinkNavigation({
+  linkContext: computed(() => props.linkContext)
+})
+
+const href = computed(() => props.node.href ?? props.node.url ?? '')
+const linkText = computed(() => props.node.text?.trim() || href.value)
+
+const linkClass = computed(() => {
+  const baseClass = 'cursor-pointer underline decoration-from-font hover:opacity-80'
+  const target = classifyMarkdownLink(href.value)
+
+  if (target.kind === 'local-file' || target.kind === 'fragment') {
+    return `${baseClass} text-purple-600 dark:text-purple-400`
+  }
+
+  return `${baseClass} text-blue-600 dark:text-blue-400`
+})
+
+const handleClick = async (event: MouseEvent) => {
+  await navigateLink(href.value, event)
+}
 </script>
-
-<style scoped>
-.link-node {
-  color: #0366d6;
-  text-decoration: none;
-}
-
-.link-node:hover {
-  text-decoration: underline;
-}
-</style>

@@ -1,29 +1,40 @@
 import './assets/main.css'
-import { addCollection } from '@iconify/vue'
-import lucideIcons from '@iconify-json/lucide/icons.json'
-import vscodeIcons from '@iconify-json/vscode-icons/icons.json'
 import { createPinia } from 'pinia'
+import { PiniaColada } from '@pinia/colada'
 import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
-import { createI18n } from 'vue-i18n'
-import locales from './i18n'
+import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import 'katex/dist/katex.min.css'
 
-const i18n = createI18n({
-  locale: 'zh-CN',
-  fallbackLocale: 'en-US',
-  legacy: false,
-  messages: locales
+import App from './App.vue'
+import router from './router'
+import { createRendererI18n } from './i18n/bootstrap'
+import { preloadIcons } from './lib/iconLoader'
+import { createConfigClient } from '@api/ConfigClient'
+
+async function bootstrap() {
+  const configClient = createConfigClient()
+  const { i18n, languageState } = await createRendererI18n({
+    getLanguageState: () => configClient.getLanguageState()
+  })
+
+  document.documentElement.dir = languageState.direction === 'rtl' ? 'rtl' : 'auto'
+
+  const pinia = createPinia()
+  const app = createApp(App)
+
+  app.use(pinia)
+  app.use(PiniaColada, {
+    queryOptions: {
+      staleTime: 30_000,
+      gcTime: 300_000
+    }
+  })
+  app.use(router)
+  app.use(i18n)
+  await preloadIcons()
+  app.mount('#app')
+}
+
+bootstrap().catch((error) => {
+  console.error('Failed to bootstrap the main renderer:', error)
 })
-// 添加整个图标集合到本地
-addCollection(lucideIcons)
-addCollection(vscodeIcons)
-const pinia = createPinia()
-
-const app = createApp(App)
-
-app.use(pinia)
-app.use(router)
-app.use(i18n)
-app.mount('#app')

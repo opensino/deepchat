@@ -2,21 +2,22 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "electron.vite.config.*",
+    "src/cli/**/*",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*"
   ],
   "compilerOptions": {
     "composite": true,
-    "resolveJsonModule": false,
-    "types": ["electron-vite/node"],
-    "baseUrl": ".",
+    "resolveJsonModule": true,
+    "types": ["electron-vite/node", "vite/client"],
+    "moduleResolution": "bundler",
     "paths": {
       "@/*": [
-        "src/main/*"
+        "./src/main/*"
       ],
       "@shared/*": [
-        "src/shared/*"
+        "./src/shared/*"
       ]
     }
   }

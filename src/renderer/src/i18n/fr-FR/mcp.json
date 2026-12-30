@@ -2,7 +2,8 @@
   "tools": {
     "searchPlaceholder": "Rechercher des outils...",
     "noToolsAvailable": "Aucun outil disponible",
-    "selectTool": "Veuillez sélectionner un outil à déboguer à gauche",
+    "toolList": "Liste des outils",
+    "functionDescription": "Description de la fonction",
     "path": "Chemin",
     "pathPlaceholder": "Entrez le chemin du fichier",
     "searchPattern": "Modèle de recherche",
@@ -27,7 +28,23 @@
     "enabledDescription": "Activer la fonctionnalité MCP pour utiliser les appels d'outils",
     "empty": "Vide",
     "invalidJsonFormat": "Format JSON invalide",
-    "jsonInputPlaceholder": "Entrez les paramètres au format JSON"
+    "jsonInputPlaceholder": "Entrez les paramètres au format JSON",
+    "input": "Paramètres d'entrée",
+    "type": "Type",
+    "annotations": "Annotations",
+    "selectToolToDebug": "Sélectionnez un outil à déboguer",
+    "dialogDescription": "Déboguer et tester les outils fournis par les serveurs MCP",
+    "toolsCount": "{count} outils",
+    "availableTools": "Outils disponibles",
+    "invalidJson": "Format JSON invalide",
+    "inputHint": "Veuillez entrer les paramètres au format JSON",
+    "required": "Requis",
+    "noDescription": "Pas de description",
+    "allowedValues": "Valeurs autorisées",
+    "arrayItemValues": "Valeurs des éléments du tableau",
+    "acpManagedHint": "Les outils MCP sont gérés par \"ACP Agent\"",
+    "acpServersNone": "L'agent n'est pas configuré avec MCP",
+    "acpServersSelected": "{count} MCP sélectionnés"
   },
   "addServer": "Ajouter un serveur",
   "addServerDialog": {
@@ -36,12 +53,12 @@
   },
   "confirmDelete": {
     "cancel": "Annuler",
-    "confirm": "supprimer",
+    "confirm": "Supprimer",
     "description": "Êtes-vous sûr de vouloir supprimer le serveur {name} ? \nCette opération ne peut pas être annulée.",
     "title": "Confirmer la suppression"
   },
   "confirmRemoveServer": "Êtes-vous sûr de vouloir supprimer le serveur {name} ? \nCette opération ne peut pas être annulée.",
-  "default": "par défaut",
+  "default": "Par défaut",
   "deleteServer": "Supprimer le serveur",
   "description": "Gérer et configurer les serveurs et outils MCP (Modèle de Contrôle de Protocole)",
   "editServer": "Modifier le serveur",
@@ -54,26 +71,23 @@
   "enabledTitle": "Activer MCP",
   "isDefault": "Serveur par défaut",
   "noServersFound": "Serveur non trouvé",
-  "removeDefault": "Supprimer par défaut",
+  "removeDefault": "Retirer le statut par défaut",
   "removeServer": "Supprimer le serveur",
   "removeServerDialog": {
     "title": "Supprimer le serveur"
   },
-  "resetConfirm": "récupérer",
+  "resetConfirm": "Restaurer",
   "resetConfirmDescription": "Cette action restaure tous les serveurs par défaut tout en conservant vos serveurs personnalisés. \nToute modification du serveur par défaut sera perdue.",
   "resetConfirmTitle": "Restaurer le service par défaut",
   "resetToDefault": "Restaurer le service par défaut",
   "running": "En cours d'exécution",
   "serverForm": {
-    "add": "Ajouter à",
-    "args": "paramètre",
-    "argsPlaceholder": "Entrez les paramètres, séparés par des espaces",
+    "add": "Ajouter",
+    "args": "Arguments",
+    "argsPlaceholder": "Saisir un argument par ligne",
+    "addArg": "Ajouter un argument",
+    "argPlaceholder": "Saisir la valeur de l'argument",
     "argsRequired": "Les paramètres ne peuvent pas être vides",
-    "autoApprove": "Autorisation automatique",
-    "autoApproveAll": "tout",
-    "autoApproveHelp": "Sélectionnez le type d'opération nécessitant une autorisation automatique et exécutez sans confirmation de l'utilisateur",
-    "autoApproveRead": "Lire",
-    "autoApproveWrite": "Écrire",
     "baseUrl": "URL de base",
     "baseUrlPlaceholder": "Entrez l'URL de base du serveur (par exemple : http://localhost:3000)",
     "cancel": "Annuler",
@@ -81,17 +95,17 @@
     "commandPlaceholder": "Entrez une commande",
     "commandRequired": "La commande ne peut pas être vide",
     "configImported": "Importation de la configuration réussie",
-    "description": "décrire",
+    "description": "Description",
     "descriptionPlaceholder": "Entrez la description du serveur",
-    "descriptions": "décrire",
+    "descriptions": "Description",
     "descriptionsPlaceholder": "Entrez la description du serveur",
     "env": "Variables d'environnement",
     "envInvalid": "Les variables d'environnement doivent être au format JSON valide",
     "envPlaceholder": "Entrez les variables d'environnement au format JSON",
-    "icon": "icône",
+    "icon": "Icône",
     "iconPlaceholder": "Entrez l'icône",
-    "icons": "icône",
-    "iconsPlaceholder": "Entrez l'icône",
+    "icons": "Icônes",
+    "iconsPlaceholder": "Entrez les icônes",
     "jsonConfig": "Configuration JSON",
     "jsonConfigExample": "Exemple de configuration JSON",
     "jsonConfigIntro": "Vous pouvez coller directement la configuration JSON ou choisir de configurer le serveur manuellement.",
@@ -101,15 +115,20 @@
     "nameRequired": "Le nom du serveur ne peut pas être vide",
     "parseAndContinue": "Analyser et continuer",
     "parseError": "Erreur d'analyse",
-    "parseSuccess": "Analyse de la configuration réussie",
+    "parseSuccess": "Configuration analysée avec succès",
     "skipToManual": "Passer à la configuration manuelle",
-    "submit": "soumettre",
+    "submit": "Soumettre",
     "type": "Type de serveur",
     "typeInMemory": "Mémoire",
     "typePlaceholder": "Sélectionnez un type de serveur",
-    "typeSse": "Le serveur envoie des événements",
+    "typeSse": "Server‑Sent Events (SSE)",
     "typeStdio": "Entrée et sortie standard",
-    "update": "renouveler"
+    "update": "Mettre à jour",
+    "addFolder": "Ajouter un dossier",
+    "folders": "Dossiers autorisés",
+    "noFoldersSelected": "Aucun dossier n'a été sélectionné",
+    "selectFolder": "Sélectionnez un dossier",
+    "selectFolderError": "Échec de la sélection d'un dossier"
   },
   "serverList": "Liste des serveurs",
   "setAsDefault": "Définir comme serveur par défaut",
@@ -123,10 +142,6 @@
   },
   "title": "Paramètres MCP",
   "inmemory": {
-    "Artifacts": {
-      "desc": "Rendez votre sortie DeepChat diversifiée avec du contenu d'Artifacts",
-      "name": "Artifacts"
-    },
     "bochaSearch": {
       "desc": "API de Bocha Search https://open.bochaai.com/",
       "name": "Recherche Bocha"
@@ -135,17 +150,13 @@
       "desc": "Permettre à DeepChat de manipuler des fichiers locaux",
       "name": "Système de fichiers"
     },
-    "imageServer": {
-      "desc": "Après ouverture, tout modèle dans DeepChat peut comprendre des images et générer des images.",
-      "name": "Service d'images"
-    },
     "braveSearch": {
-      "desc": "Brave Search API https://brave.com/search/API/",
-      "name": "Recherche courageuse"
+      "desc": "Brave Search API https://brave.com/search/api/",
+      "name": "Brave Search"
     },
-    "powerpack": {
-      "desc": "Fournissez des capacités améliorées telles que la requête temporelle, l'acquisition d'informations Web et l'exécution de code sécurisé pour tout grand modèle, afin que le modèle ait des capacités d'acquisition d'informations plus puissantes et précises.",
-      "name": "Boîte à outils d'amélioration"
+    "contextSearch": {
+      "name": "Recherche Context.dev",
+      "desc": "API de recherche de Context.dev https://docs.context.dev/api-reference/web-scraping/search"
     },
     "difyKnowledge": {
       "name": "Recherche dans la base de connaissances Dify",
@@ -158,6 +169,36 @@
     "fastGptKnowledge": {
       "name": "Recherche dans la base de connaissances FastGPT",
       "desc": "Service de recherche dans la base de connaissances FastGPT, peut rechercher le contenu de la base de connaissances FastGPT"
+    },
+    "deepchat-inmemory/custom-prompts-server": {
+      "desc": "Service de prompts personnalisés intégré à DeepChat",
+      "name": "Prompts personnalisés"
+    },
+    "deepchat-inmemory/deep-research-server": {
+      "desc": "Fonction de recherche approfondie intégrée, basée sur Bocha Search. Modèles à long contexte recommandés.",
+      "name": "DeepResearch"
+    },
+    "deepchat-inmemory/auto-prompting-server": {
+      "name": "Auto‑prompt par modèle",
+      "desc": "Sélection automatique du prompt le plus adapté selon l’entrée, et remplissage intelligent du gabarit."
+    },
+    "deepchat-inmemory/conversation-search-server": {
+      "name": "Recherche d’historique",
+      "desc": "Rechercher les conversations et messages passés (intégré à DeepChat)"
+    },
+    "builtinKnowledge": {
+      "desc": "Recherche dans la base de connaissances intégrée de DeepChat (docs, contenus intégrés).",
+      "name": "Base de connaissances intégrée"
+    },
+    "deepchat/apple-server": {
+      "desc": "Laissez le modèle d'exploitation des fonctions du système de MacOS telles que le calendrier, les contacts, les e-mails, les cartes, les mémos, les rappels et autres systèmes",
+      "name": "Assistant système macOS"
+    }
+  },
+  "presets": {
+    "webrouter": {
+      "name": "WebRouter — recherche web sans clé API",
+      "desc": "Exécute localement avec uvx le serveur MCP tiers WebRouter. Les recherches et les lectures de pages sont envoyées à des services externes de recherche et d'extraction. Fonctionne sans clé API. Pour utiliser un service à clé, ajoutez sa clé API aux variables d'environnement de ce serveur ; ce fournisseur facture ces appels. https://docs.webrouter.net"
     }
   },
   "prompts": {
@@ -165,19 +206,23 @@
     "noDescription": "Aucune description encore",
     "selectPrompt": "Montré ici",
     "parameters": "Paramètres rapides",
+    "required": "Requis",
+    "input": "Paramètres d'entrée",
     "runningPrompt": "Invite obtient",
     "executeButton": "Cliquez pour obtenir",
     "resultTitle": "Des détails proches",
     "invalidJson": "Format JSON non valide",
     "parametersHint": "Veuillez saisir les paramètres au format JSON, prendre en charge la mise en forme automatique",
-    "resetToDefault": "Réinitialiser avec les paramètres par défaut"
+    "resetToDefault": "Réinitialiser avec les paramètres par défaut",
+    "dialogDescription": "Déboguer et tester les prompts fournis par les serveurs MCP"
   },
   "resources": {
     "noResourcesAvailable": "Aucune ressource",
-    "selectResource": "Afficher le contenu des ressources ici",
-    "loading": "chargement",
-    "loadContent": "Obtenez du contenu de ressources",
-    "pleaseSelect": "Cliquez pour obtenir des détails sur les ressources d'affichage"
+    "selectResource": "Sélectionnez une ressource pour afficher le contenu",
+    "loading": "Chargement...",
+    "loadContent": "Charger le contenu",
+    "pleaseSelect": "Cliquer pour afficher les détails de la ressource",
+    "dialogDescription": "Parcourir et afficher les ressources fournies par les serveurs MCP"
   },
   "errors": {
     "loadConfigFailed": "Échec du chargement de la configuration MCP",
@@ -191,12 +236,123 @@
     "resetToDefaultFailed": "Échec de la réinitialisation des serveurs par défaut",
     "toggleServerFailed": "Échec du changement d'état du serveur {serverName}",
     "loadToolsFailed": "Échec du chargement des outils",
+    "loadClientsFailed": "Échec du chargement des clients MCP",
     "loadPromptsFailed": "Échec du chargement des prompts",
     "loadResourcesFailed": "Échec du chargement des ressources",
     "callToolFailed": "Échec de l'appel de l'outil {toolName}",
     "toolCallError": "Erreur d'appel d'outil : {error}",
     "mcpDisabled": "MCP est désactivé",
     "getPromptFailed": "Échec de l'obtention du prompt",
-    "readResourceFailed": "Échec de la lecture de la ressource"
+    "readResourceFailed": "Échec de la lecture de la ressource",
+    "promptNotFound": "Prompt '{name}' introuvable",
+    "emptyPromptContent": "L'invite '{name}' est vide",
+    "missingParameters": "Paramètres manquants : {params}",
+    "invalidParameters": "Paramètres non valides : {params}"
+  },
+  "market": {
+    "apiKeyPlaceholder": "Entrez la clé de l'API McProuter",
+    "apiKeyRequiredDesc": "Veuillez remplir la clé API McProuter avant d'installer",
+    "apiKeyRequiredTitle": "Nécessite la clé de l'API",
+    "browseBuiltin": "Parcourir le marché MCP intégré",
+    "builtinTitle": "Marché MCP",
+    "empty": "Pas encore de service",
+    "install": "Installer",
+    "installFailed": "L'installation a échoué",
+    "installSuccess": "Installation avec succès",
+    "installed": "Installé",
+    "keyGuide": "Obtenez la clé",
+    "keyHelpEnd": "Après avoir postulé pour la clé API, remplissez la zone d'entrée ci-dessus",
+    "keyHelpText": "Veuillez arriver en premier",
+    "loadMore": "Chargez plus",
+    "noMore": "Pas plus",
+    "poweredBy": "Propulsé par McProuter",
+    "pullDownToLoad": "Continuez à tomber pour charger plus"
+  },
+  "sampling": {
+    "approve": "accepter",
+    "confirming": "Confirmation...",
+    "confirm": "Envoyer la réponse du modèle",
+    "contentType": {
+      "audio": "Audio",
+      "image": "image",
+      "text": "texte"
+    },
+    "description": "Consulter le contexte partagé par le serveur MCP et choisir de générer ou non une réponse.",
+    "imageAlt": "Image {index}",
+    "messagesTitle": "Contexte de la conversation",
+    "noModels": "Aucun modèle éligible n'est activé.\nActivez un modèle applicable dans les \"Paramètres\" pour continuer.",
+    "autoApproveIn": "Approuver automatiquement à l'aide de {model} après {seconds} secondes",
+    "autoApproving": "Exemple de requête MCP de {server}",
+    "maxTokensInfo": "Longueur de réponse maximale : {maxTokens} jetons",
+    "noVisionModels": "Aucun modèle visuellement activé n’est activé.\nActivez le modèle visuel dans Paramètres pour continuer.",
+    "preference": {
+      "cost": "Priorité aux coûts",
+      "hints": "Conseils pour les modèles",
+      "intelligence": "Le renseignement d’abord",
+      "speed": "Priorité vitesse"
+    },
+    "preferencesTitle": "Préférence de modèle",
+    "reject": "rejeter",
+    "respondWith": "Modèle de réponse :",
+    "reviewRequest": "vérifier les détails",
+    "selectModel": "Sélectionnez le modèle",
+    "selectedModelLabel": "Répondez en utilisant {model} ({provider})",
+    "sendResponse": "Envoyer la réponse",
+    "sessionActive": "Session active - la demande sera automatiquement approuvée",
+    "systemPrompt": "Invite système",
+    "title": "Demande d'échantillonnage de {server}",
+    "unknownHint": "invite sans nom",
+    "unknownMime": "Type MIME inconnu",
+    "unknownServer": "serveur inconnu",
+    "unsupportedMessage": "Ce type de contenu n'est pas pris en charge.",
+    "visionWarning": "Le modèle sélectionné ne prend pas en charge la saisie visuelle.\nVeuillez sélectionner un modèle visuellement capable avant de continuer."
+  },
+  "elicitation": {
+    "title": "Demande de saisie MCP",
+    "accept": "Envoyer",
+    "decline": "Refuser",
+    "noFields": "Cette demande ne contient aucun champ de formulaire.",
+    "openLink": "Ouvrir le lien sécurisé",
+    "selectValue": "Sélectionner une valeur",
+    "error": {
+      "required": "Ce champ est obligatoire.",
+      "number": "Saisissez un nombre valide.",
+      "integer": "Saisissez un nombre entier.",
+      "boolean": "Sélectionnez vrai ou faux.",
+      "range": "La valeur est hors de la plage autorisée.",
+      "selection": "Sélectionnez une option valide.",
+      "length": "La longueur du texte est hors de la plage autorisée.",
+      "format": "Saisissez une valeur au format demandé."
+    }
+  },
+  "apps": {
+    "title": "Application MCP",
+    "interactiveContent": "Contenu interactif provenant d’un serveur MCP",
+    "loadError": "Impossible de charger cette application MCP.",
+    "pageLoadError": "Impossible d’afficher cette page.",
+    "pageScriptError": "Une partie de cette page n’a pas pu s’exécuter.",
+    "retry": "Réessayer",
+    "fullscreen": "Ouvrir en plein écran",
+    "pictureInPicture": "Ouvrir en image dans l’image",
+    "returnInline": "Revenir à l’affichage intégré",
+    "securityDetails": "Détails de sécurité",
+    "allowedOrigins": "Origines réseau déclarées",
+    "requestedPermissions": "Autorisations d’appareil demandées",
+    "noneDeclared": "Aucune déclarée",
+    "advisoryDomain": "Domaine indicatif",
+    "toolAccessSuspended": "L’accès aux outils est suspendu après le refus d’une demande.",
+    "retryAccess": "Réessayer l’accès",
+    "permissions": {
+      "camera": "Caméra",
+      "microphone": "Microphone",
+      "geolocation": "Localisation",
+      "clipboardWrite": "Écriture dans le presse-papiers"
+    },
+    "consent": {
+      "title": "Demande de l’application MCP",
+      "description": "Examinez cette action demandée par le contenu interactif MCP.",
+      "allowOnce": "Autoriser une fois",
+      "deny": "Refuser"
+    }
   }
 }

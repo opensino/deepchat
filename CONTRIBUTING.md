@@ -1,128 +1,79 @@
 # Contributing to DeepChat
 
-We love your input! We want to make contributing to DeepChat as easy and transparent as possible, whether it's:
-
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
-- Becoming a maintainer
+We welcome bug reports, fixes, feature proposals, and maintainers.
 
 ## Development Process
 
-We use GitHub to host code, to track issues and feature requests, as well as accept pull requests.
+We use GitHub for issues and pull requests.
 
-### Internal Team Contributors
-
-#### Bug Fixes and Minor Feature Improvements
-
-- Develop directly on the `dev` branch
-- Code submitted to the `dev` branch must ensure:
-  - Basic functionality works
-  - No compilation errors
-  - Project can start normally with `npm run dev`
-
-#### Major Features or Refactoring
-
-- Create a new feature branch named `feature/featurename`
-- Merge the feature branch back to `dev` branch upon completion
-
-### External Contributors
-
-1. Fork this repository to your personal account
-2. Create your development branch from `dev`
-3. Develop in your forked repository
-4. Submit a Pull Request to the `dev` branch of the original repository
-5. Describe the Issues fixed in your PR description (if applicable)
+- Small fixes can be developed on `dev` after checking basic functionality and startup.
+- Major features and refactors should use a short-lived feature branch and merge into `dev` after review.
+- External contributors should fork the repository and open pull requests against `dev`.
+- Release branches and `main` follow [the release channel rules](./docs/rules/release-channels.md).
 
 ## Local Development Setup
 
-1. Clone the repository:
+1. Install Node.js and pnpm versions allowed by `package.json`; `mise.toml` pins known-good versions.
+2. Install the operating-system build tools required by Electron and native dependencies.
+3. Install dependencies and the packaged runtime:
 
    ```bash
-   git clone https://github.com/yourusername/deepchat.git
-   cd deepchat
+   pnpm install
+   pnpm run installRuntime
    ```
 
-2. Install required development tools:
-
-   - Install [Node.js](https://nodejs.org/) (Latest LTS version recommended)
-
-3. Additional setup based on your operating system:
-
-   **Windows:**
-
-   - Install Windows Build Tools:
-     GUI Installation:
-     - Install [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/)
-     - Select "Desktop development with C++" workload during installation
-     - Ensure "Windows 10/11 SDK" and "MSVC v143 build tools" components are selected（Vistual Studio 2022 recommended)
-   - Install Git for Windows
-
-   **macOS:**
-
-   - Install Xcode Command Line Tools:
-     ```bash
-     xcode-select --install
-     ```
-   - Recommended: Install Homebrew package manager:
-     ```bash
-     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-     ```
-
-   **Linux:**
-
-   - Install required build dependencies:
-     ```bash
-     # Ubuntu/Debian
-     sudo apt-get install build-essential git
-     # Fedora
-     sudo dnf groupinstall "Development Tools"
-     sudo dnf install git
-     ```
-
-4. Install project dependencies:
+4. Start the development application:
 
    ```bash
-   yarn install
+   pnpm run dev
    ```
 
-5. Start the development server:
-   ```bash
-   yarn dev
-   ```
+Native or runtime source changes may require the repository's preparation step and a local Rust/C++ toolchain. Packaged applications include their required runtime; users should not need to install Rust.
 
-## Project Structure
+## Contributor Practices
 
-- `/src` - Main source code
-- `/scripts` - Build and development scripts
-- `/resources` - Application resources
-- `/build` - Build configuration
-- `/out` - Build output
+- Keep changes focused and describe the user-visible or maintenance outcome in the pull request.
+- Keep native capabilities behind the isolated preload boundary; do not expose credentials or private user data.
+- Put user-facing renderer copy through the existing i18n workflow.
+- Do not commit generated build output, credentials, tokens, or private user data.
 
-## Code Style
+### Provider presets
 
-- We use ESLint for JavaScript/TypeScript linting
-- Prettier for code formatting
-- EditorConfig for maintaining consistent coding styles
+Use the shipped driver for a new preset. Keep discovery, credential checks and endpoint defaults in
+`src/main/provider/`. Include the model ID and the result of a native request in the PR.
 
-Please ensure your code follows our style guidelines by running:
+If the driver lacks a required capability, submit that capability separately and land it first.
+PR Check rejects new presets bundled with changes to the Dim bridge, native host, SDK patches,
+source preparation or runtime locks. Keep inference on the native path.
 
-```bash
-yarn lint
-yarn format
-```
+## Code Style and Validation
+
+- Use TypeScript, Vue 3 Composition API, and the repository's existing UI primitives.
+- Oxfmt enforces single quotes, no semicolons, and 100-column lines.
+- Use Conventional Commits with a subject of at most 50 characters; do not add AI co-author trailers.
+- Before review, run:
+
+  ```bash
+  pnpm run format
+  pnpm run i18n
+  pnpm run lint
+  pnpm run typecheck
+  ```
+
+- Run the smallest relevant main, renderer, or end-to-end test suite and report anything not run.
 
 ## Pull Request Process
 
-1. Update the README.md with details of changes to the interface, if applicable.
-2. Update documentation in the `/docs` directory if needed.
-3. The PR will be merged once you have the sign-off of at least one maintainer.
+1. Keep the pull request focused and describe affected behavior or contracts.
+2. Include screenshots or GIFs for UI changes.
+3. Target `dev` for routine work and obtain maintainer approval before merge.
+4. Target `main` only from an approved release branch whose commit is already on `dev`.
+5. Link related issues when applicable; do not include secrets or private data.
 
-## Any Questions?
+## Questions
 
-Feel free to open an issue with the tag "question" if you have any questions about contributing.
+Open an issue with the `question` label for contributor questions.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the project's license.
+Contributions are licensed under the project's license.

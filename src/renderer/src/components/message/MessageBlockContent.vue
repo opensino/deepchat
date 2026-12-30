@@ -1,113 +1,75 @@
-<!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <template>
-  <div ref="messageBlock" class="markdown-content-wrapper relative w-full">
-    <template v-for="(part, index) in processedContent" :key="index">
-      <!-- 使用结构化渲染器替代 v-html -->
-      <MarkdownRenderer
-        v-if="part.type === 'text'"
-        :content="part.content"
-        :message-id="messageId"
-        :thread-id="threadId"
-        :loading="part.loading"
-        @copy="handleCopyClick"
-      />
+  <p v-if="acpPhase" class="mb-1 text-xs text-muted-foreground">
+    {{ t(`chat.acpExtensions.${acpPhase}`) }}
+  </p>
+  <template v-for="(part, index) in processedContent" :key="index">
+    <MarkdownRenderer
+      v-if="part.type === 'text'"
+      :content="part.content"
+      :loading="part.loading"
+      mode="chat"
+      :smooth-streaming="shouldSmoothStream"
+      :streaming="isStreamingPart(part)"
+      :final="!isStreamingPart(part)"
+      :virtualize-nodes="shouldVirtualizeNodes"
+      :message-id="messageId"
+      :thread-id="threadId"
+      :link-context="{
+        source: 'chat',
+        sessionId: threadId
+      }"
+      :hidden-image-sources="hiddenMarkdownImageSources"
+    />
 
-      <ArtifactThinking v-if="part.type === 'thinking' && part.loading" />
-      <div v-if="part.type === 'artifact' && part.artifact" class="my-1">
-        <ArtifactPreview
-          :block="{
-            content: part.content,
-            artifact: part.artifact
-          }"
-          :message-id="messageId"
-          :thread-id="threadId"
-          :loading="part.loading"
-        />
-      </div>
-      <div v-if="part.type === 'tool_call' && part.tool_call" class="my-1">
-        <ToolCallPreview :block="part" :block-status="props.block.status" />
-      </div>
-    </template>
-  </div>
+    <div v-else-if="part.type === 'artifact' && part.artifact" class="my-1">
+      <LegacyArtifactSource
+        :block="{
+          content: part.content,
+          artifact: part.artifact
+        }"
+      />
+    </div>
+    <div v-else-if="part.type === 'tool_call' && part.tool_call" class="my-1">
+      <ToolCallPreview :block="part" :block-status="props.block.status" />
+    </div>
+  </template>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, watch, onMounted } from 'vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-import { usePresenter } from '@/composables/usePresenter'
-import { SearchResult } from '@shared/presenter'
-
-const threadPresenter = usePresenter('threadPresenter')
-const searchResults = ref<SearchResult[]>([])
-
-import ArtifactThinking from '../artifacts/ArtifactThinking.vue'
-import ArtifactPreview from '../artifacts/ArtifactPreview.vue'
-import ToolCallPreview from '../artifacts/ToolCallPreview.vue'
-import { useBlockContent } from '@/composables/useArtifacts'
-import { useArtifactStore } from '@/stores/artifact'
+import LegacyArtifactSource from './LegacyArtifactSource.vue'
+import ToolCallPreview from './ToolCallPreview.vue'
+import { useBlockContent, type ProcessedPart } from '@/composables/useArtifacts'
 import MarkdownRenderer from '@/components/markdown/MarkdownRenderer.vue'
-import { AssistantMessageBlock } from '@shared/chat'
-const artifactStore = useArtifactStore()
+import type { DisplayAssistantMessageBlock } from '@/features/chat-page/model/displayMessage'
+
 const props = defineProps<{
-  block: AssistantMessageBlock
+  block: DisplayAssistantMessageBlock
   messageId: string
   threadId: string
   isSearchResult?: boolean
+  disableMarkdownVirtualization?: boolean
+  hiddenMarkdownImageSources?: readonly string[]
 }>()
 
-const messageBlock = ref<HTMLDivElement>()
-
-const { processedContent } = useBlockContent(props)
-
-// Handle copy functionality
-const handleCopyClick = () => {
-  // 现在复制功能在组件内部处理
-}
-
-// 修改 watch 函数
-watch(
-  processedContent,
-  () => {
-    nextTick(() => {
-      for (const part of processedContent.value) {
-        if (part.type === 'artifact' && part.artifact) {
-          if (props.block.status === 'loading') {
-            if (artifactStore.currentArtifact?.id === part.artifact.identifier) {
-              artifactStore.currentArtifact.content = part.content
-              artifactStore.currentArtifact.title = part.artifact.title
-              artifactStore.currentArtifact.type = part.artifact.type
-              artifactStore.currentArtifact.status = part.loading ? 'loading' : 'loaded'
-            } else {
-              artifactStore.showArtifact(
-                {
-                  id: part.artifact.identifier,
-                  type: part.artifact.type,
-                  title: part.artifact.title,
-                  content: part.content,
-                  status: part.loading ? 'loading' : 'loaded'
-                },
-                props.messageId,
-                props.threadId
-              )
-            }
-          } else {
-            if (artifactStore.currentArtifact?.id === part.artifact.identifier) {
-              artifactStore.currentArtifact.content = part.content
-              artifactStore.currentArtifact.title = part.artifact.title
-              artifactStore.currentArtifact.type = part.artifact.type
-              artifactStore.currentArtifact.status = 'loaded'
-            }
-          }
-        }
-      }
-    })
-  },
-  { immediate: true }
-)
-
-onMounted(async () => {
-  if (props.isSearchResult) {
-    searchResults.value = await threadPresenter.getSearchResults(props.messageId)
+const { t } = useI18n()
+const acpPhase = computed(() => {
+  try {
+    const phase = JSON.parse(String(props.block.extra?.providerOptionsJson ?? '{}')).acp
+      ?.messagePhase
+    return phase === 'commentary' || phase === 'final_answer' ? phase : null
+  } catch {
+    return null
   }
 })
+const { processedContent } = useBlockContent(props)
+const shouldSmoothStream = computed(
+  () => props.block.status === 'pending' || props.block.status === 'loading'
+)
+const isStreamingPart = (part: ProcessedPart) => shouldSmoothStream.value || Boolean(part.loading)
+const shouldVirtualizeNodes = computed(
+  () => !props.disableMarkdownVirtualization && !props.isSearchResult
+)
 </script>
